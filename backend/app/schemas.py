@@ -31,3 +31,8 @@ class EpisodeOut(EpisodeIn):
     id: str
     status: str
     model_config = ConfigDict(from_attributes=True)
+
+
+class SettingsUpdate(BaseModel):
+    theme_preference: str = Field(default="dark", pattern="^(dark|light)$")
+    default_pipeline: str = Field(default="anime_3d", pattern="^(anime_3d|cinematic|hybrid)$")
