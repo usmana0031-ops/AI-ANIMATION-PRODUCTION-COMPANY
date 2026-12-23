@@ -23,10 +23,8 @@ services:
     ports: ["8000:8000"]
   frontend:
     build: ./frontend
-    environment:
-      API_PROXY_TARGET: http://backend:8000
     depends_on: [backend]
-    ports: ["5173:5173"]
+    ports: ["5173:80"]
 volumes:
   postgres_data:
   asset_data:
