@@ -1,6 +1,7 @@
 from pathlib import Path
 from uuid import uuid4
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -8,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.config import settings
 from app.database import Base, engine, get_db
-from app.models import User, Project, Episode, Asset
+from app.models import User, Project, Episode, Asset, ActivityLog
 from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut
 from app.security import hash_password, verify_password, create_token, decode_token
 
@@ -131,3 +132,40 @@ async def upload_asset(project_id: str, file: UploadFile = File(...), db: Sessio
 def dashboard(db: Session = Depends(get_db), user: User = Depends(current_user)):
     projects = list(db.scalars(select(Project).where(Project.owner_id == user.id)).all())
     return {"total_projects": len(projects), "planning": sum(p.status == "planning" for p in projects), "in_production": sum(p.status == "in_production" for p in projects)}
+
+
+@app.get("/api/v1/projects/{project_id}/assets")
+def list_assets(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    owned_project(db, project_id, user.id)
+    rows = db.scalars(select(Asset).where(Asset.project_id == project_id, Asset.owner_id == user.id).order_by(Asset.created_at.desc())).all()
+    return [{"id": a.id, "filename": a.filename, "mime_type": a.mime_type, "size_bytes": a.size_bytes, "created_at": a.created_at} for a in rows]
+
+@app.get("/api/v1/assets/{asset_id}/download")
+def download_asset(asset_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.owner_id == user.id))
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    path = (Path(settings.storage_root).resolve() / asset.storage_key).resolve()
+    root = Path(settings.storage_root).resolve()
+    if root not in path.parents or not path.is_file():
+        raise HTTPException(status_code=404, detail="Asset file not found")
+    return FileResponse(path, media_type=asset.mime_type, filename=asset.filename)
+
+@app.delete("/api/v1/assets/{asset_id}", status_code=204)
+def delete_asset(asset_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.owner_id == user.id))
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    path = (Path(settings.storage_root).resolve() / asset.storage_key).resolve()
+    db.delete(asset)
+    db.commit()
+    if Path(settings.storage_root).resolve() in path.parents:
+        path.unlink(missing_ok=True)
+    return None
+
+@app.get("/api/v1/activity")
+def recent_activity(limit: int = 20, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if limit < 1 or limit > 100:
+        raise HTTPException(status_code=422, detail="Limit must be between 1 and 100")
+    rows = db.scalars(select(ActivityLog).where(ActivityLog.user_id == user.id).order_by(ActivityLog.created_at.desc()).limit(limit)).all()
+    return [{"id": row.id, "event": row.event, "detail": row.detail, "created_at": row.created_at} for row in rows]
