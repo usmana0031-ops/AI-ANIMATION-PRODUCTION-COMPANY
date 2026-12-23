@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import datetime, timezone
 from uuid import uuid4
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
@@ -9,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from app.config import settings
 from app.database import Base, engine, get_db
-from app.models import User, Project, Episode, Asset, ActivityLog
+from app.models import User, Project, Episode, Asset, ActivityLog, RevokedToken
 from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut
 from app.security import hash_password, verify_password, create_token, decode_token
 
@@ -28,6 +29,13 @@ def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bear
         raise HTTPException(status_code=401, detail="Authentication required")
     try:
         payload = decode_token(credentials.credentials)
+        revoked = db.get(RevokedToken, payload["jti"])
+        if revoked:
+            expiry = revoked.expires_at
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry > datetime.now(timezone.utc):
+                raise HTTPException(status_code=401, detail="Token has been revoked")
         user = db.get(User, payload["sub"])
     except Exception:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
@@ -169,3 +177,21 @@ def recent_activity(limit: int = 20, db: Session = Depends(get_db), user: User =
         raise HTTPException(status_code=422, detail="Limit must be between 1 and 100")
     rows = db.scalars(select(ActivityLog).where(ActivityLog.user_id == user.id).order_by(ActivityLog.created_at.desc()).limit(limit)).all()
     return [{"id": row.id, "event": row.event, "detail": row.detail, "created_at": row.created_at} for row in rows]
+
+
+@app.post("/api/v1/auth/logout", status_code=204)
+def logout(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    try:
+        payload = decode_token(credentials.credentials)
+        expiry = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+        if not db.get(RevokedToken, payload["jti"]):
+            db.add(RevokedToken(jti=payload["jti"], expires_at=expiry))
+            db.commit()
+    except HTTPException:
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=401, detail="Invalid token")
+    return None
