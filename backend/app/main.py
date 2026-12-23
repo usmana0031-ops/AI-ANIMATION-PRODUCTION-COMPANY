@@ -2,7 +2,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
 import json
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request, Query
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -91,8 +91,15 @@ def login(request: Request, data: LoginIn, db: Session = Depends(get_db)):
 def me(user: User = Depends(current_user)): return user
 
 @app.get("/api/v1/projects", response_model=list[ProjectOut])
-def list_projects(db: Session = Depends(get_db), user: User = Depends(current_user)):
-    return list(db.scalars(select(Project).where(Project.owner_id == user.id).order_by(Project.created_at.desc())).all())
+def list_projects(q: str | None = None, status: str | None = None, project_type: str | None = None, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    statement = select(Project).where(Project.owner_id == user.id)
+    if q:
+        statement = statement.where(Project.name.ilike(f"%{q[:120]}%"))
+    if status:
+        statement = statement.where(Project.status == status)
+    if project_type:
+        statement = statement.where(Project.project_type == project_type)
+    return list(db.scalars(statement.order_by(Project.created_at.desc()).limit(limit).offset(offset)).all())
 
 @app.post("/api/v1/projects", response_model=ProjectOut, status_code=201)
 def create_project(data: ProjectIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
