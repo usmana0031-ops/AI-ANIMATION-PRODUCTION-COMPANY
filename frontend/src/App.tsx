@@ -4,14 +4,18 @@ import { Film, FolderKanban, Plus, RefreshCw, ShieldCheck, ArrowLeft, Upload, Do
 type Project = { id: string; name: string; description: string; project_type: string; status: string };
 type Episode = { id: string; episode_number: number; title: string; status: string };
 type Asset = { id: string; filename: string; mime_type: string; size_bytes: number };
-type StudioSettings = { theme_preference: "dark" | "light"; default_pipeline: "anime_3d" | "cinematic" | "hybrid" };\ntype DashboardSummary = { total_projects: number; planning: number; in_production: number };\ntype Activity = { id: string; event: string; detail: string; created_at: string };
+type StudioSettings = { theme_preference: "dark" | "light"; default_pipeline: "anime_3d" | "cinematic" | "hybrid" };
+type DashboardSummary = { total_projects: number; planning: number; in_production: number };
+type Activity = { id: string; event: string; detail: string; created_at: string };
 const API = "/api/v1";
 
 export default function App() {
   const [token,setToken]=useState(sessionStorage.getItem("token")||"");
   const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [fullName,setFullName]=useState(""); const [query,setQuery]=useState("");
-  const [projects,setProjects]=useState<Project[]>([]); const [activeProject,setActiveProject]=useState<Project|null>(null);\n  const [summary,setSummary]=useState<DashboardSummary>({total_projects:0,planning:0,in_production:0}); const [activity,setActivity]=useState<Activity[]>([]);
-  const [episodes,setEpisodes]=useState<Episode[]>([]); const [assets,setAssets]=useState<Asset[]>([]);\n  const [showSettings,setShowSettings]=useState(false); const [settings,setSettings]=useState<StudioSettings>({theme_preference:"dark",default_pipeline:"anime_3d"});
+  const [projects,setProjects]=useState<Project[]>([]); const [activeProject,setActiveProject]=useState<Project|null>(null);
+  const [summary,setSummary]=useState<DashboardSummary>({total_projects:0,planning:0,in_production:0}); const [activity,setActivity]=useState<Activity[]>([]);
+  const [episodes,setEpisodes]=useState<Episode[]>([]); const [assets,setAssets]=useState<Asset[]>([]);
+  const [showSettings,setShowSettings]=useState(false); const [settings,setSettings]=useState<StudioSettings>({theme_preference:"dark",default_pipeline:"anime_3d"});
   const [error,setError]=useState(""); const [busy,setBusy]=useState(false);
 
   async function request(path:string,init:RequestInit={}) {
@@ -36,7 +40,9 @@ export default function App() {
   async function uploadAsset(file?:File){if(!file||!activeProject)return;const data=new FormData();data.append("file",file);setBusy(true);try{await request(`/projects/${activeProject.id}/assets`,{method:"POST",body:data});await loadProjectData(activeProject);}catch(e){setError(e instanceof Error?e.message:"Upload failed");}finally{setBusy(false);}}
   async function downloadAsset(asset:Asset){try{const response=await fetch(API+`/assets/${asset.id}/download`,{headers:{Authorization:`Bearer ${token}`}});if(!response.ok)throw new Error("Download failed");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download=asset.filename;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(e){setError(e instanceof Error?e.message:"Download failed");}}
   async function deleteAsset(asset:Asset){if(!window.confirm(`Delete ${asset.filename}?`))return;try{await request(`/assets/${asset.id}`,{method:"DELETE"});if(activeProject)await loadProjectData(activeProject);}catch(e){setError(e instanceof Error?e.message:"Delete failed");}}
-  async function openSettings(){setBusy(true);setError("");try{setSettings(await request("/settings"));setShowSettings(true);setActiveProject(null);}catch(e){setError(e instanceof Error?e.message:"Could not load settings");}finally{setBusy(false);}}\n  async function saveSettings(){setBusy(true);setError("");try{setSettings(await request("/settings",{method:"PATCH",body:JSON.stringify(settings)}));}catch(e){setError(e instanceof Error?e.message:"Could not save settings");}finally{setBusy(false);}}\n  async function logout(){try{await fetch(API+"/auth/logout",{method:"POST",headers:{Authorization:`Bearer ${token}`}});}catch{}finally{sessionStorage.removeItem("token");setToken("");setProjects([]);setActiveProject(null);}}
+  async function openSettings(){setBusy(true);setError("");try{setSettings(await request("/settings"));setShowSettings(true);setActiveProject(null);}catch(e){setError(e instanceof Error?e.message:"Could not load settings");}finally{setBusy(false);}}
+  async function saveSettings(){setBusy(true);setError("");try{setSettings(await request("/settings",{method:"PATCH",body:JSON.stringify(settings)}));}catch(e){setError(e instanceof Error?e.message:"Could not save settings");}finally{setBusy(false);}}
+  async function logout(){try{await fetch(API+"/auth/logout",{method:"POST",headers:{Authorization:`Bearer ${token}`}});}catch{}finally{sessionStorage.removeItem("token");setToken("");setProjects([]);setActiveProject(null);}}
   function formatBytes(n:number){return n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(1)} MB`;}
 
   return <main className="shell">
