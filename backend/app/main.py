@@ -130,9 +130,9 @@ async def upload_asset(project_id: str, file: UploadFile = File(...), db: Sessio
     content = await file.read(settings.max_upload_bytes + 1)
     if not content or len(content) > settings.max_upload_bytes: raise HTTPException(status_code=413, detail="Empty or oversized file")
     signatures = {
-        ".png": content.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
-        ".jpg": content.startswith(b"\\xff\\xd8\\xff"),
-        ".jpeg": content.startswith(b"\\xff\\xd8\\xff"),
+        ".png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".jpg": content.startswith(b"\xff\xd8\xff"),
+        ".jpeg": content.startswith(b"\xff\xd8\xff"),
         ".webp": len(content) >= 12 and content.startswith(b"RIFF") and content[8:12] == b"WEBP",
         ".pdf": content.startswith(b"%PDF-"),
     }
