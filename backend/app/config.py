@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
 
     def validate_production(self) -> None:
-        if self.app_env.lower() == "production" and (len(self.secret_key) < 32 or self.secret_key.startswith("development")):
+        if self.app_env.lower() == "production" and (len(self.secret_key) < 32 or self.secret_key.startswith(("development", "replace-with", "change-me", "example"))):
             raise ValueError("Production requires a strong SECRET_KEY of at least 32 characters")
 
 @lru_cache
