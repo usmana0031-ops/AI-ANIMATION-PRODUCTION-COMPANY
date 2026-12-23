@@ -2,7 +2,7 @@
 
 ## Latest verified CI run
 
-Run #60 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `907161472dbf5df50da294835223083d87a8ebd6`.
+Run #67 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `3d019125d0becdc20707d71d4e2f827a3c726021`.
 
 | Check | Result |
 |---|---|
@@ -21,7 +21,7 @@ Run #60 completed successfully on 2026-12-23. The workflow executed against the 
 - User registration, login, current-user endpoint, JWT logout revocation, and authentication rate limits.
 - User-owned project create, read, update, delete, search, and pagination APIs.
 - Episode create, list, update, and delete APIs.
-- Project-scoped asset upload, listing, download, and delete APIs with size limits and format/signature checks for supported types.
+- Global and project-scoped asset listing, upload, download, and delete APIs with size limits and format/signature checks for supported types.
 - Dashboard metrics, recent activity endpoint, and persisted user settings.
 - React mobile-first project workspace with project search/actions, episode and asset panels, and settings screen.
 - PostgreSQL schema migrations, SQLite development support, Docker Compose services, and GitHub Actions CI.
