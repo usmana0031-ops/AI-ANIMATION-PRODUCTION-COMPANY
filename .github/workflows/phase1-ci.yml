@@ -58,6 +58,9 @@ jobs:
         run: |
           npm audit --json > audit-report.json || true
           node -e "const a=JSON.parse(require('fs').readFileSync('audit-report.json','utf8')); for (const [name,v] of Object.entries(a.vulnerabilities || {})) console.log(name + ': ' + v.severity + ', fixAvailable=' + JSON.stringify(v.fixAvailable)); console.log('Totals:', JSON.stringify(a.metadata?.vulnerabilities || {}))"
+      - name: Verify reproducible install from generated lockfile
+        working-directory: frontend
+        run: npm ci
       - name: Build frontend
         working-directory: frontend
         run: npm run build
