@@ -2,14 +2,14 @@
 
 ## Latest verified CI run
 
-Run #67 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `3d019125d0becdc20707d71d4e2f827a3c726021`.
+Run #70 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `32d2a17adf8acec5ac924e43d716ecb27fb1b1d0`.
 
 | Check | Result |
 |---|---|
 | PostgreSQL 16 service and Alembic migrations | PASS |
-| Backend Pytest suite | PASS |
+| Backend Pytest suite | PASS — 4 test cases covering auth, ownership, projects, episodes, assets, settings, activity, and logout |
 | Frontend TypeScript production build | PASS |
-| Frontend Vitest suite | PASS |
+| Frontend Vitest suite | PASS — 3 test cases covering unauthenticated state, successful login/dashboard load, and API auth errors |
 | npm audit | PASS — 0 reported vulnerabilities |
 | Clean `npm ci` using the generated lockfile | PASS |
 | Backend and frontend Docker image builds | PASS |
