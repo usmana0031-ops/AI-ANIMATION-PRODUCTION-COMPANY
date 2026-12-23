@@ -194,6 +194,17 @@ def list_assets(project_id: str, db: Session = Depends(get_db), user: User = Dep
     rows = db.scalars(select(Asset).where(Asset.project_id == project_id, Asset.owner_id == user.id).order_by(Asset.created_at.desc())).all()
     return [{"id": a.id, "filename": a.filename, "mime_type": a.mime_type, "size_bytes": a.size_bytes, "created_at": a.created_at} for a in rows]
 
+@app.get("/api/v1/assets")
+def list_user_assets(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    rows = db.execute(
+        select(Asset, Project.name)
+        .join(Project, Asset.project_id == Project.id)
+        .where(Asset.owner_id == user.id, Project.owner_id == user.id)
+        .order_by(Asset.created_at.desc())
+        .limit(limit).offset(offset)
+    ).all()
+    return [{"id": asset.id, "project_id": asset.project_id, "project_name": project_name, "filename": asset.filename, "mime_type": asset.mime_type, "size_bytes": asset.size_bytes, "created_at": asset.created_at} for asset, project_name in rows]
+
 @app.get("/api/v1/assets/{asset_id}/download")
 def download_asset(asset_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
     asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.owner_id == user.id))
