@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import User, Project, Episode, Asset, ActivityLog, RevokedToken
-from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut
+from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut, SettingsUpdate
 from app.security import hash_password, verify_password, create_token, decode_token
 
 app = FastAPI(title="AI Animation Production Company API", version="0.1.0")
@@ -87,7 +87,7 @@ def list_projects(db: Session = Depends(get_db), user: User = Depends(current_us
 
 @app.post("/api/v1/projects", response_model=ProjectOut, status_code=201)
 def create_project(data: ProjectIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    project = Project(owner_id=user.id, **data.model_dump()); db.add(project); db.commit(); db.refresh(project); return project
+    project = Project(owner_id=user.id, **data.model_dump()); db.add(project); db.add(ActivityLog(user_id=user.id, event="project.created", detail=data.name)); db.commit(); db.refresh(project); return project
 
 @app.get("/api/v1/projects/{project_id}", response_model=ProjectOut)
 def get_project(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -101,7 +101,7 @@ def update_project(project_id: str, data: ProjectIn, db: Session = Depends(get_d
 
 @app.delete("/api/v1/projects/{project_id}", status_code=204)
 def delete_project(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    project = owned_project(db, project_id, user.id); db.delete(project); db.commit(); return None
+    project = owned_project(db, project_id, user.id); db.add(ActivityLog(user_id=user.id, event="project.deleted", detail=project.name)); db.delete(project); db.commit(); return None
 
 @app.get("/api/v1/projects/{project_id}/episodes", response_model=list[EpisodeOut])
 def list_episodes(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -195,3 +195,16 @@ def logout(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), d
         db.rollback()
         raise HTTPException(status_code=401, detail="Invalid token")
     return None
+
+
+@app.get("/api/v1/settings")
+def get_settings(user: User = Depends(current_user)):
+    return {"theme_preference": user.theme_preference, "default_pipeline": user.default_pipeline}
+
+@app.patch("/api/v1/settings")
+def update_settings(data: SettingsUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    user.theme_preference = data.theme_preference
+    user.default_pipeline = data.default_pipeline
+    db.add(ActivityLog(user_id=user.id, event="settings.updated", detail="Studio preferences updated"))
+    db.commit()
+    return {"theme_preference": user.theme_preference, "default_pipeline": user.default_pipeline}
