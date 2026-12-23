@@ -2,7 +2,7 @@
 
 ## Latest verified CI run
 
-Run #56 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `c63835a42ef4fec4ed54daa1c0d6a79b06bf691d`.
+Run #60 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `907161472dbf5df50da294835223083d87a8ebd6`.
 
 | Check | Result |
 |---|---|
@@ -10,7 +10,7 @@ Run #56 completed successfully on 2026-12-23. The workflow executed against the 
 | Backend Pytest suite | PASS |
 | Frontend TypeScript production build | PASS |
 | Frontend Vitest suite | PASS |
-| npm audit | PASS — 0 reported vulnerabilities |
+| npm audit | PASS — 0 reported vulnerabilities |\n| Clean `npm ci` using the generated lockfile | PASS |
 | Backend and frontend Docker image builds | PASS |
 | Docker Compose startup and health/readiness checks | PASS |
 | Frontend HTTP smoke test | PASS |
@@ -33,7 +33,7 @@ Run #56 completed successfully on 2026-12-23. The workflow executed against the 
 - Full frontend interaction test coverage; current automated frontend suite is intentionally small.
 - Global asset library and richer project/episode workflow screens.
 - Complete security review including penetration testing and dependency/license policy review.
-- Reproducible npm lockfile is generated in CI as an artifact; it is not yet committed to the repository.
+- The npm lockfile is generated in CI and `npm ci` passes against it, but the lockfile is currently retained as a workflow artifact rather than committed to the repository.
 
 ## Scope boundary
 
