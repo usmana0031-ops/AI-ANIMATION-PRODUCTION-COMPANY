@@ -10,7 +10,8 @@ Run #60 completed successfully on 2026-12-23. The workflow executed against the 
 | Backend Pytest suite | PASS |
 | Frontend TypeScript production build | PASS |
 | Frontend Vitest suite | PASS |
-| npm audit | PASS — 0 reported vulnerabilities |\n| Clean `npm ci` using the generated lockfile | PASS |
+| npm audit | PASS — 0 reported vulnerabilities |
+| Clean `npm ci` using the generated lockfile | PASS |
 | Backend and frontend Docker image builds | PASS |
 | Docker Compose startup and health/readiness checks | PASS |
 | Frontend HTTP smoke test | PASS |
