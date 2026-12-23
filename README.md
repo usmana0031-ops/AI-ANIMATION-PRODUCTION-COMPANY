@@ -53,4 +53,4 @@ npm test
 
 ## Verification status
 
-GitHub Actions is configured to run PostgreSQL migration/tests and frontend build/tests. A configured workflow is not proof it has passed; inspect the Actions tab for actual results. Manual Android browser QA and production deployment validation remain separate acceptance checks.
+The latest fully completed CI run (#56) passed PostgreSQL migrations/backend tests, frontend build/tests, npm audit (0 reported vulnerabilities), Docker image builds, Compose startup, and HTTP smoke checks. See [Phase 1 acceptance record](docs/PHASE1_ACCEPTANCE.md) for the exact scope and remaining unverified items. Manual Android browser QA and production deployment validation remain separate acceptance checks.
