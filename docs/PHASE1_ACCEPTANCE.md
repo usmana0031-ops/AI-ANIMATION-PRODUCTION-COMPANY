@@ -1,0 +1,42 @@
+# Phase 1 Acceptance Record
+
+## Latest verified CI run
+
+Run #56 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `c63835a42ef4fec4ed54daa1c0d6a79b06bf691d`.
+
+| Check | Result |
+|---|---|
+| PostgreSQL 16 service and Alembic migrations | PASS |
+| Backend Pytest suite | PASS |
+| Frontend TypeScript production build | PASS |
+| Frontend Vitest suite | PASS |
+| npm audit | PASS — 0 reported vulnerabilities |
+| Backend and frontend Docker image builds | PASS |
+| Docker Compose startup and health/readiness checks | PASS |
+| Frontend HTTP smoke test | PASS |
+
+## Implemented Phase 1 foundation
+
+- User registration, login, current-user endpoint, JWT logout revocation, and authentication rate limits.
+- User-owned project create, read, update, delete, search, and pagination APIs.
+- Episode create, list, update, and delete APIs.
+- Project-scoped asset upload, listing, download, and delete APIs with size limits and format/signature checks for supported types.
+- Dashboard metrics, recent activity endpoint, and persisted user settings.
+- React mobile-first project workspace with project search/actions, episode and asset panels, and settings screen.
+- PostgreSQL schema migrations, SQLite development support, Docker Compose services, and GitHub Actions CI.
+
+## Not yet verified or incomplete
+
+- Manual Android Chrome QA on a physical phone.
+- Production HTTPS/reverse-proxy deployment, backup/restore, and load testing.
+- S3-compatible object storage adapter; current asset storage is local filesystem-backed.
+- Full frontend interaction test coverage; current automated frontend suite is intentionally small.
+- Global asset library and richer project/episode workflow screens.
+- Complete security review including penetration testing and dependency/license policy review.
+- Reproducible npm lockfile is generated in CI as an artifact; it is not yet committed to the repository.
+
+## Scope boundary
+
+AI Director, autonomous agent team, generative character creation, 3D sculpting/modeling, rigging, animation, cinematic rendering, voice/music production, and episode video export are Phase 2+ capabilities and are not implemented in Phase 1.
+
+A green CI run verifies the automated checks listed above. It does not by itself prove production readiness or physical-device usability.
