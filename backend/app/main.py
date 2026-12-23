@@ -1,0 +1,133 @@
+from pathlib import Path
+from uuid import uuid4
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from app.config import settings
+from app.database import Base, engine, get_db
+from app.models import User, Project, Episode, Asset
+from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut
+from app.security import hash_password, verify_password, create_token, decode_token
+
+app = FastAPI(title="AI Animation Production Company API", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+bearer = HTTPBearer(auto_error=False)
+ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".glb", ".gltf", ".pdf", ".txt", ".json"}
+
+@app.on_event("startup")
+def startup():
+    if settings.app_env.lower() != "production":
+        Base.metadata.create_all(bind=engine)
+
+def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Authentication required")
+    try:
+        payload = decode_token(credentials.credentials)
+        user = db.get(User, payload["sub"])
+    except Exception:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="Inactive or unknown user")
+    return user
+
+def owned_project(db: Session, project_id: str, user_id: str) -> Project:
+    project = db.scalar(select(Project).where(Project.id == project_id, Project.owner_id == user_id))
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+@app.get("/api/v1/health")
+def health(): return {"status": "ok", "service": "api"}
+
+@app.get("/api/v1/ready")
+def ready(db: Session = Depends(get_db)):
+    db.execute(select(1))
+    return {"status": "ready"}
+
+@app.post("/api/v1/auth/register", response_model=TokenOut, status_code=201)
+def register(data: RegisterIn, db: Session = Depends(get_db)):
+    email = str(data.email).lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = User(email=email, full_name=data.full_name.strip(), password_hash=hash_password(data.password))
+    db.add(user)
+    try:
+        db.commit(); db.refresh(user)
+    except IntegrityError:
+        db.rollback(); raise HTTPException(status_code=409, detail="Email already registered")
+    return {"access_token": create_token(user.id), "user": user}
+
+@app.post("/api/v1/auth/login", response_model=TokenOut)
+def login(data: LoginIn, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == str(data.email).lower()))
+    if not user or not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    if not user.is_active: raise HTTPException(status_code=403, detail="Account is inactive")
+    return {"access_token": create_token(user.id), "user": user}
+
+@app.get("/api/v1/auth/me", response_model=UserOut)
+def me(user: User = Depends(current_user)): return user
+
+@app.get("/api/v1/projects", response_model=list[ProjectOut])
+def list_projects(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return list(db.scalars(select(Project).where(Project.owner_id == user.id).order_by(Project.created_at.desc())).all())
+
+@app.post("/api/v1/projects", response_model=ProjectOut, status_code=201)
+def create_project(data: ProjectIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    project = Project(owner_id=user.id, **data.model_dump()); db.add(project); db.commit(); db.refresh(project); return project
+
+@app.get("/api/v1/projects/{project_id}", response_model=ProjectOut)
+def get_project(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    return owned_project(db, project_id, user.id)
+
+@app.patch("/api/v1/projects/{project_id}", response_model=ProjectOut)
+def update_project(project_id: str, data: ProjectIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    project = owned_project(db, project_id, user.id)
+    for key, value in data.model_dump().items(): setattr(project, key, value)
+    db.commit(); db.refresh(project); return project
+
+@app.delete("/api/v1/projects/{project_id}", status_code=204)
+def delete_project(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    project = owned_project(db, project_id, user.id); db.delete(project); db.commit(); return None
+
+@app.get("/api/v1/projects/{project_id}/episodes", response_model=list[EpisodeOut])
+def list_episodes(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    owned_project(db, project_id, user.id)
+    return list(db.scalars(select(Episode).where(Episode.project_id == project_id).order_by(Episode.episode_number)).all())
+
+@app.post("/api/v1/projects/{project_id}/episodes", response_model=EpisodeOut, status_code=201)
+def create_episode(project_id: str, data: EpisodeIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    owned_project(db, project_id, user.id)
+    episode = Episode(project_id=project_id, **data.model_dump()); db.add(episode)
+    try: db.commit(); db.refresh(episode)
+    except IntegrityError: db.rollback(); raise HTTPException(status_code=409, detail="Episode number already exists")
+    return episode
+
+@app.post("/api/v1/projects/{project_id}/assets", status_code=201)
+async def upload_asset(project_id: str, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(current_user)):
+    owned_project(db, project_id, user.id)
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in ALLOWED_EXTENSIONS: raise HTTPException(status_code=415, detail="Unsupported file extension")
+    content = await file.read(settings.max_upload_bytes + 1)
+    if not content or len(content) > settings.max_upload_bytes: raise HTTPException(status_code=413, detail="Empty or oversized file")
+    if suffix == ".glb" and not content.startswith(b"glTF"): raise HTTPException(status_code=415, detail="Invalid GLB signature")
+    key = uuid4().hex + suffix
+    root = Path(settings.storage_root).resolve(); root.mkdir(parents=True, exist_ok=True)
+    target = (root / key).resolve()
+    if root not in target.parents: raise HTTPException(status_code=400, detail="Invalid storage path")
+    target.write_bytes(content)
+    asset = Asset(owner_id=user.id, project_id=project_id, filename=Path(file.filename or "upload").name[:255], storage_key=key, mime_type=file.content_type or "application/octet-stream", size_bytes=len(content))
+    db.add(asset)
+    try: db.commit(); db.refresh(asset)
+    except Exception:
+        db.rollback(); target.unlink(missing_ok=True); raise
+    return {"id": asset.id, "filename": asset.filename, "size_bytes": asset.size_bytes}
+
+@app.get("/api/v1/dashboard/summary")
+def dashboard(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    projects = list(db.scalars(select(Project).where(Project.owner_id == user.id)).all())
+    return {"total_projects": len(projects), "planning": sum(p.status == "planning" for p in projects), "in_production": sum(p.status == "in_production" for p in projects)}
