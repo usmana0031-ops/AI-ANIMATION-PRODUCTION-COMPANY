@@ -2,7 +2,7 @@
 
 ## Latest verified CI run
 
-Run #70 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `32d2a17adf8acec5ac924e43d716ecb27fb1b1d0`.
+Run #74 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `7a456426d6ac09d81b8812e74a62a795e82e15bc`.
 
 | Check | Result |
 |---|---|
