@@ -43,6 +43,8 @@ def test_phase1_user_project_episode_asset_settings_and_logout(client):
     assert uploaded.status_code == 201
     asset_id = uploaded.json()["id"]
     assert len(client.get(f"/api/v1/projects/{project_id}/assets", headers=headers).json()) == 1
+    global_assets = client.get("/api/v1/assets", headers=headers)
+    assert global_assets.status_code == 200 and global_assets.json()[0]["project_name"] == "Test Series"
     assert client.get(f"/api/v1/assets/{asset_id}/download", headers=headers).status_code == 200
     assert client.delete(f"/api/v1/assets/{asset_id}", headers=headers).status_code == 204
 
