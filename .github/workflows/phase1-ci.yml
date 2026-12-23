@@ -37,7 +37,7 @@ jobs:
           SECRET_KEY: ci-only-secret-value-with-more-than-32-characters
         run: |
           alembic upgrade head
-          pytest -v
+          python -m pytest -v
   frontend:
     runs-on: ubuntu-latest
     steps:
