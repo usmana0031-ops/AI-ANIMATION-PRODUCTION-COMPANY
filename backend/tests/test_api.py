@@ -28,6 +28,10 @@ def test_phase1_user_project_episode_asset_settings_and_logout(client):
     assert created.status_code == 201
     project_id = created.json()["id"]
     assert client.get(f"/api/v1/projects/{project_id}", headers=headers).status_code == 200
+    updated_project = client.patch(f"/api/v1/projects/{project_id}", headers=headers, json={"status": "in_production"})
+    assert updated_project.status_code == 200
+    assert updated_project.json()["status"] == "in_production"
+    assert len(client.get("/api/v1/projects?q=Test", headers=headers).json()) == 1
 
     episode = client.post(f"/api/v1/projects/{project_id}/episodes", headers=headers, json={"episode_number": 1, "title": "The Beginning"})
     assert episode.status_code == 201
