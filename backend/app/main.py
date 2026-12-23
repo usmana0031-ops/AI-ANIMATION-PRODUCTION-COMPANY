@@ -15,7 +15,7 @@ from slowapi.util import get_remote_address
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import User, Project, Episode, Asset, ActivityLog, RevokedToken
-from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut, SettingsUpdate
+from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut, SettingsUpdate, ProjectUpdate
 from app.security import hash_password, verify_password, create_token, decode_token
 
 app = FastAPI(title="AI Animation Production Company API", version="0.1.0")
@@ -103,9 +103,13 @@ def get_project(project_id: str, db: Session = Depends(get_db), user: User = Dep
     return owned_project(db, project_id, user.id)
 
 @app.patch("/api/v1/projects/{project_id}", response_model=ProjectOut)
-def update_project(project_id: str, data: ProjectIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def update_project(project_id: str, data: ProjectUpdate, db: Session = Depends(get_db), user: User = Depends(current_user)):
     project = owned_project(db, project_id, user.id)
-    for key, value in data.model_dump().items(): setattr(project, key, value)
+    changes = data.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one project field must be supplied")
+    for key, value in changes.items(): setattr(project, key, value)
+    db.add(ActivityLog(user_id=user.id, event="project.updated", detail=project.name))
     db.commit(); db.refresh(project); return project
 
 @app.delete("/api/v1/projects/{project_id}", status_code=204)
