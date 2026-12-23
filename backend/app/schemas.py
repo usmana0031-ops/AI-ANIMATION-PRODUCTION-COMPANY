@@ -36,3 +36,10 @@ class EpisodeOut(EpisodeIn):
 class SettingsUpdate(BaseModel):
     theme_preference: str = Field(default="dark", pattern="^(dark|light)$")
     default_pipeline: str = Field(default="anime_3d", pattern="^(anime_3d|cinematic|hybrid)$")
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=5000)
+    project_type: str | None = Field(default=None, pattern="^(anime_3d|cinematic|hybrid)$")
+    status: str | None = Field(default=None, pattern="^(planning|in_production|on_hold|completed|archived)$")
