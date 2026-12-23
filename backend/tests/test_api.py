@@ -52,3 +52,16 @@ def test_phase1_user_project_episode_asset_settings_and_logout(client):
     assert client.delete(f"/api/v1/projects/{project_id}", headers=headers).status_code == 204
     assert client.post("/api/v1/auth/logout", headers=headers).status_code == 204
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_cross_user_project_isolation_and_bad_upload_rejection(client):
+    def register_user():
+        email = f"{uuid.uuid4().hex}@example.test"
+        response = client.post("/api/v1/auth/register", json={"email": email, "full_name": "Isolation Test", "password": "test-password-123"})
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+    owner_headers = register_user()
+    other_headers = register_user()
+    project = client.post("/api/v1/projects", headers=owner_headers, json={"name": "Private Project"}).json()
+    assert client.get(f"/api/v1/projects/{project['id']}", headers=other_headers).status_code == 404
+    invalid = client.post(f"/api/v1/projects/{project['id']}/assets", headers=owner_headers, files={"file": ("broken.glb", b"not-a-glb", "model/gltf-binary")})
+    assert invalid.status_code == 415
