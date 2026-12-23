@@ -2,20 +2,20 @@ from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
 import json
-from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Request
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError\nfrom slowapi import Limiter, _rate_limit_exceeded_handler\nfrom slowapi.errors import RateLimitExceeded\nfrom slowapi.util import get_remote_address
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import User, Project, Episode, Asset, ActivityLog, RevokedToken
 from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut, SettingsUpdate
 from app.security import hash_password, verify_password, create_token, decode_token
 
-app = FastAPI(title="AI Animation Production Company API", version="0.1.0")
+app = FastAPI(title="AI Animation Production Company API", version="0.1.0")\nlimiter = Limiter(key_func=get_remote_address)\napp.state.limiter = limiter\napp.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 bearer = HTTPBearer(auto_error=False)
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".glb", ".gltf", ".pdf", ".txt", ".json"}
