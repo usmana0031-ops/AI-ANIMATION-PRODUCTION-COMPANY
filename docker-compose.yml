@@ -21,9 +21,15 @@ services:
     depends_on:
       db: {condition: service_healthy}
     ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
   frontend:
     build: ./frontend
-    depends_on: [backend]
+    depends_on:
+      backend: {condition: service_healthy}
     ports: ["5173:80"]
 volumes:
   postgres_data:
