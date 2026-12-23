@@ -65,7 +65,8 @@ def ready(db: Session = Depends(get_db)):
     return {"status": "ready"}
 
 @app.post("/api/v1/auth/register", response_model=TokenOut, status_code=201)
-def register(data: RegisterIn, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def register(request: Request, data: RegisterIn, db: Session = Depends(get_db)):
     email = str(data.email).lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Email already registered")
@@ -78,7 +79,8 @@ def register(data: RegisterIn, db: Session = Depends(get_db)):
     return {"access_token": create_token(user.id), "user": user}
 
 @app.post("/api/v1/auth/login", response_model=TokenOut)
-def login(data: LoginIn, db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def login(request: Request, data: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == str(data.email).lower()))
     if not user or not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
