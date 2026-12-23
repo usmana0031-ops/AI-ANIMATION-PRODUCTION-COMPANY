@@ -101,7 +101,11 @@ def update_project(project_id: str, data: ProjectIn, db: Session = Depends(get_d
 
 @app.delete("/api/v1/projects/{project_id}", status_code=204)
 def delete_project(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    project = owned_project(db, project_id, user.id); db.add(ActivityLog(user_id=user.id, event="project.deleted", detail=project.name)); db.delete(project); db.commit(); return None
+    project = owned_project(db, project_id, user.id)
+    files = [Path(settings.storage_root).resolve() / a.storage_key for a in db.scalars(select(Asset).where(Asset.project_id == project_id, Asset.owner_id == user.id)).all()]
+    db.add(ActivityLog(user_id=user.id, event="project.deleted", detail=project.name)); db.delete(project); db.commit()
+    for path in files: path.unlink(missing_ok=True)
+    return None
 
 @app.get("/api/v1/projects/{project_id}/episodes", response_model=list[EpisodeOut])
 def list_episodes(project_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -112,6 +116,7 @@ def list_episodes(project_id: str, db: Session = Depends(get_db), user: User = D
 def create_episode(project_id: str, data: EpisodeIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
     owned_project(db, project_id, user.id)
     episode = Episode(project_id=project_id, **data.model_dump()); db.add(episode)
+    db.add(ActivityLog(user_id=user.id, event="episode.created", detail=data.title))
     try: db.commit(); db.refresh(episode)
     except IntegrityError: db.rollback(); raise HTTPException(status_code=409, detail="Episode number already exists")
     return episode
@@ -208,3 +213,29 @@ def update_settings(data: SettingsUpdate, db: Session = Depends(get_db), user: U
     db.add(ActivityLog(user_id=user.id, event="settings.updated", detail="Studio preferences updated"))
     db.commit()
     return {"theme_preference": user.theme_preference, "default_pipeline": user.default_pipeline}
+
+
+@app.patch("/api/v1/episodes/{episode_id}", response_model=EpisodeOut)
+def update_episode(episode_id: str, data: EpisodeIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    episode = db.scalar(select(Episode).join(Project).where(Episode.id == episode_id, Project.owner_id == user.id))
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    episode.episode_number = data.episode_number
+    episode.title = data.title
+    try:
+        db.commit()
+        db.refresh(episode)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Episode number already exists")
+    return episode
+
+@app.delete("/api/v1/episodes/{episode_id}", status_code=204)
+def delete_episode(episode_id: str, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    episode = db.scalar(select(Episode).join(Project).where(Episode.id == episode_id, Project.owner_id == user.id))
+    if not episode:
+        raise HTTPException(status_code=404, detail="Episode not found")
+    db.add(ActivityLog(user_id=user.id, event="episode.deleted", detail=episode.title))
+    db.delete(episode)
+    db.commit()
+    return None
