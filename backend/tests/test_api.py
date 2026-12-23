@@ -35,7 +35,7 @@ def test_phase1_user_project_episode_asset_settings_and_logout(client):
     assert duplicate.status_code == 409
     assert len(client.get(f"/api/v1/projects/{project_id}/episodes", headers=headers).json()) == 1
 
-    uploaded = client.post(f"/api/v1/projects/{project_id}/assets", headers=headers, files={"file": ("sample.glb", b"glTFfake", "model/gltf-binary")})
+    uploaded = client.post(f"/api/v1/projects/{project_id}/assets", headers=headers, files={"file": ("sample.glb", b"glTF" + (2).to_bytes(4, "little") + (12).to_bytes(4, "little"), "model/gltf-binary")})
     assert uploaded.status_code == 201
     asset_id = uploaded.json()["id"]
     assert len(client.get(f"/api/v1/projects/{project_id}/assets", headers=headers).json()) == 1
