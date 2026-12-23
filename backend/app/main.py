@@ -8,14 +8,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError\nfrom slowapi import Limiter, _rate_limit_exceeded_handler\nfrom slowapi.errors import RateLimitExceeded\nfrom slowapi.util import get_remote_address
+from sqlalchemy.exc import IntegrityError
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 from app.config import settings
 from app.database import Base, engine, get_db
 from app.models import User, Project, Episode, Asset, ActivityLog, RevokedToken
 from app.schemas import RegisterIn, LoginIn, TokenOut, UserOut, ProjectIn, ProjectOut, EpisodeIn, EpisodeOut, SettingsUpdate
 from app.security import hash_password, verify_password, create_token, decode_token
 
-app = FastAPI(title="AI Animation Production Company API", version="0.1.0")\nlimiter = Limiter(key_func=get_remote_address)\napp.state.limiter = limiter\napp.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app = FastAPI(title="AI Animation Production Company API", version="0.1.0")
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 bearer = HTTPBearer(auto_error=False)
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".glb", ".gltf", ".pdf", ".txt", ".json"}
@@ -130,7 +136,9 @@ async def upload_asset(project_id: str, file: UploadFile = File(...), db: Sessio
     content = await file.read(settings.max_upload_bytes + 1)
     if not content or len(content) > settings.max_upload_bytes: raise HTTPException(status_code=413, detail="Empty or oversized file")
     signatures = {
-        ".png": content.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".png": content.startswith(b"\x89PNG\r
+\x1a
+"),
         ".jpg": content.startswith(b"\xff\xd8\xff"),
         ".jpeg": content.startswith(b"\xff\xd8\xff"),
         ".webp": len(content) >= 12 and content.startswith(b"RIFF") and content[8:12] == b"WEBP",
