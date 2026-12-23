@@ -16,10 +16,10 @@ def test_projects_require_auth(client):
     assert client.get("/api/v1/projects").status_code == 401
 
 def test_phase1_user_project_episode_asset_settings_and_logout(client):
-    email = f"{uuid.uuid4().hex}@example.test"
+    email = f"{uuid.uuid4().hex}@example.com"
     payload = {"email": email, "full_name": "Phase One Test", "password": "test-password-123"}
     registered = client.post("/api/v1/auth/register", json=payload)
-    assert registered.status_code == 201
+    assert registered.status_code == 201, registered.text
     token = registered.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
@@ -60,7 +60,7 @@ def test_phase1_user_project_episode_asset_settings_and_logout(client):
 
 def test_cross_user_project_isolation_and_bad_upload_rejection(client):
     def register_user():
-        email = f"{uuid.uuid4().hex}@example.test"
+        email = f"{uuid.uuid4().hex}@example.com"
         response = client.post("/api/v1/auth/register", json={"email": email, "full_name": "Isolation Test", "password": "test-password-123"})
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
     owner_headers = register_user()
