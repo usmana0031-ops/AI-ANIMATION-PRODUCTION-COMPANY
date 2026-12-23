@@ -29,4 +29,7 @@ def test_register_login_and_project_crud_foundation(client):
     assert client.get(f"/api/v1/projects/{project_id}", headers=headers).status_code == 200
     login = client.post("/api/v1/auth/login", json={"email": email, "password": payload["password"]})
     assert login.status_code == 200
+    logout = client.post("/api/v1/auth/logout", headers=headers)
+    assert logout.status_code == 204
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
     assert client.delete(f"/api/v1/projects/{project_id}", headers=headers).status_code == 204
