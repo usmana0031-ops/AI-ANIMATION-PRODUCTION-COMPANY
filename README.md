@@ -53,4 +53,4 @@ npm test
 
 ## Verification status
 
-The latest fully completed CI run (#67) passed PostgreSQL migrations/backend tests, frontend build/tests, npm audit (0 reported vulnerabilities), clean npm ci from the generated lockfile, Docker image builds, Compose startup, and HTTP smoke checks. See [Phase 1 acceptance record](docs/PHASE1_ACCEPTANCE.md) for the exact scope and remaining unverified items. Manual Android browser QA and production deployment validation remain separate acceptance checks.
+The latest fully completed CI run (#70) passed PostgreSQL migrations/backend tests, frontend build/tests, npm audit (0 reported vulnerabilities), clean npm ci from the generated lockfile, Docker image builds, Compose startup, and HTTP smoke checks. See [Phase 1 acceptance record](docs/PHASE1_ACCEPTANCE.md) for the exact scope and remaining unverified items. Manual Android browser QA and production deployment validation remain separate acceptance checks.
