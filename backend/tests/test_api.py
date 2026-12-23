@@ -1,17 +1,21 @@
 import uuid
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+@pytest.fixture
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
 
-def test_health_and_readiness():
+def test_health_and_readiness(client):
     assert client.get("/api/v1/health").status_code == 200
     assert client.get("/api/v1/ready").status_code == 200
 
-def test_projects_require_auth():
+def test_projects_require_auth(client):
     assert client.get("/api/v1/projects").status_code == 401
 
-def test_register_login_and_project_crud_foundation():
+def test_register_login_and_project_crud_foundation(client):
     email = f"{uuid.uuid4().hex}@example.test"
     payload = {"email": email, "full_name": "Phase One Test", "password": "test-password-123"}
     registered = client.post("/api/v1/auth/register", json=payload)
