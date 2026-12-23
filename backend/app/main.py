@@ -1,6 +1,7 @@
 from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
+import json
 from fastapi import FastAPI, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,13 +129,34 @@ async def upload_asset(project_id: str, file: UploadFile = File(...), db: Sessio
     if suffix not in ALLOWED_EXTENSIONS: raise HTTPException(status_code=415, detail="Unsupported file extension")
     content = await file.read(settings.max_upload_bytes + 1)
     if not content or len(content) > settings.max_upload_bytes: raise HTTPException(status_code=413, detail="Empty or oversized file")
-    if suffix == ".glb" and not content.startswith(b"glTF"): raise HTTPException(status_code=415, detail="Invalid GLB signature")
+    signatures = {
+        ".png": content.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+        ".jpg": content.startswith(b"\\xff\\xd8\\xff"),
+        ".jpeg": content.startswith(b"\\xff\\xd8\\xff"),
+        ".webp": len(content) >= 12 and content.startswith(b"RIFF") and content[8:12] == b"WEBP",
+        ".pdf": content.startswith(b"%PDF-"),
+    }
+    if suffix in signatures and not signatures[suffix]:
+        raise HTTPException(status_code=415, detail="File signature does not match its extension")
+    if suffix == ".glb":
+        if len(content) < 12 or content[:4] != b"glTF" or int.from_bytes(content[4:8], "little") != 2 or int.from_bytes(content[8:12], "little") != len(content):
+            raise HTTPException(status_code=415, detail="Invalid GLB header or declared length")
+    if suffix in {".json", ".gltf"}:
+        try:
+            parsed = json.loads(content.decode("utf-8"))
+            if suffix == ".gltf" and not isinstance(parsed, dict):
+                raise ValueError("glTF root must be an object")
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
+            raise HTTPException(status_code=415, detail="Invalid JSON or glTF document")
+    if suffix == ".txt":
+        try: content.decode("utf-8")
+        except UnicodeDecodeError: raise HTTPException(status_code=415, detail="Text file must be UTF-8")
     key = uuid4().hex + suffix
     root = Path(settings.storage_root).resolve(); root.mkdir(parents=True, exist_ok=True)
     target = (root / key).resolve()
     if root not in target.parents: raise HTTPException(status_code=400, detail="Invalid storage path")
     target.write_bytes(content)
-    asset = Asset(owner_id=user.id, project_id=project_id, filename=Path(file.filename or "upload").name[:255], storage_key=key, mime_type=file.content_type or "application/octet-stream", size_bytes=len(content))
+    asset = Asset(owner_id=user.id, project_id=project_id, filename=Path(file.filename or "upload").name[:255], storage_key=key, mime_type={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".glb":"model/gltf-binary",".gltf":"model/gltf+json",".pdf":"application/pdf",".txt":"text/plain",".json":"application/json"}[suffix], size_bytes=len(content))
     db.add(asset)
     try: db.commit(); db.refresh(asset)
     except Exception:
