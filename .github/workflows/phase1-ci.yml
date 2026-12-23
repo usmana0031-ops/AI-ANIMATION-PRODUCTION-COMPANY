@@ -53,3 +53,28 @@ jobs:
       - name: Run frontend tests
         working-directory: frontend
         run: npm test
+
+  docker-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare environment
+        run: cp .env.example .env
+      - name: Build and start services
+        run: docker compose up -d --build
+      - name: Verify backend and frontend
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8000/api/v1/health; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail http://localhost:8000/api/v1/ready
+          curl --fail --silent http://localhost:5173/ > /dev/null
+      - name: Show service status
+        if: always()
+        run: docker compose ps
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
