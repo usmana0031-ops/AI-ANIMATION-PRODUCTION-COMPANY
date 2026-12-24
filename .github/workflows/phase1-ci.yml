@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: phase1-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   backend:
     runs-on: ubuntu-latest
