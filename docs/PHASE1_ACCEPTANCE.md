@@ -2,7 +2,7 @@
 
 ## Latest verified CI run
 
-Run #74 completed successfully on 2026-12-23. The workflow executed against the Phase 1 source at commit `7a456426d6ac09d81b8812e74a62a795e82e15bc`.
+Run #76 completed successfully on 2026-12-23. The workflow executed against commit `47979d17c1339658f11eb67c3632e93b2cd43e5c`. All three jobs (`backend`, `frontend`, and `docker-integration`) completed with `success`.
 
 | Check | Result |
 |---|---|
@@ -34,7 +34,7 @@ Run #74 completed successfully on 2026-12-23. The workflow executed against the 
 - Full frontend interaction test coverage; current automated frontend suite is intentionally small.
 - Global asset library and richer project/episode workflow screens.
 - Complete security review including penetration testing and dependency/license policy review.
-- The npm lockfile is generated in CI and `npm ci` passes against it, but the lockfile is currently retained as a workflow artifact rather than committed to the repository.
+- The npm lockfile is generated during CI and `npm ci` passes against it, but the lockfile is retained as a workflow artifact rather than committed to the repository. Committing a reviewed lockfile remains a reproducibility improvement.
 
 ## Scope boundary
 
